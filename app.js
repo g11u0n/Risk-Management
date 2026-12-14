@@ -1,5 +1,5 @@
 'use strict';
-const assetPath=name=>window.siteFiles?.[name]||'./assets/'+name;
+const assetPath=name=>window.siteFiles?.[name]||'./assets/'+name+'?v=crimson';
 const routes=['overview','risks','controls','analysis','appearances','assets','guide'];
 const titles=BOOK.sheets.map(s=>s.name);
 const $=s=>document.querySelector(s);
