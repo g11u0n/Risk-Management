@@ -12,7 +12,7 @@ try {stored=JSON.parse(localStorage.getItem(storeKey)||'{}')||{};}catch{}
 const model=new RiskModel(BOOK,stored);
 const g=(s,a)=>model.get(s+':'+a);
 const base=(s,a)=>BOOK.cells[s+':'+a];
-let active=0,filter='all',query='',msgTimer;
+let active=0,filter='all',query='',riskPage=1,msgTimer;
 const controlRows=seq(14,33);
 const presets=[['default','엑셀 선택안'],['enhanced','보완 통제 추가'],['clear','모두 해제']];
 function selection(mode,r){
@@ -59,10 +59,71 @@ function riskTable(rows){
  return `<div class="scroll"><table class="tidy wide"><thead><tr><th>위험 ID</th><th>시나리오</th><th class="num">통제 전</th><th class="num">선택안 후</th><th class="num">보완안 후</th><th>선택안 판정</th></tr></thead><tbody>${rows.map(v=>`<tr><td class="code">${v.id}</td><td><strong>${esc(v.threat)}</strong><span class="minor">${esc(v.asset)}</span></td><td class="num">${v.before}</td><td class="num"><strong>${v.after}</strong></td><td class="num">${v.extra}</td><td>${badge(v.after>=g(6,'C11')?'대응 필요':'기준 미만',v.after>=g(6,'C11'))}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">조건에 맞는 시나리오가 없습니다.</td></tr>'}</tbody></table></div>`;
 }
 function pagehead(t,sub){return `<div class="pagehead"><h1>${esc(t)}</h1><p>${esc(sub)}</p></div>`;}
+function riskScoreChart(rows,threshold) {
+ const top=rows.slice(0,4);
+ const scaleMax=Math.max(15,threshold,...rows.flatMap(row=>[row.before,row.after]));
+ const position=score=>(100*score/scaleMax)+'%';
+ const marks=top.map(row=>`
+   <li class="risk-plot-row">
+     <div class="risk-plot-name"><span class="code">${row.id}</span><span>${esc(row.threat)}</span></div>
+     <div class="risk-track" aria-hidden="true" style="--before:${position(row.before)};--after:${position(row.after)}">
+       <i class="score-span"></i><i class="score-before"></i><i class="score-after"></i>
+     </div>
+     <div class="risk-score-pair" aria-label="통제 전 ${row.before}점, 선택안 후 ${row.after}점"><span>${row.before}</span><span aria-hidden="true">→</span><strong class="${row.after>=threshold?'over-limit':''}">${row.after}</strong></div>
+   </li>`).join('');
+ return `<section class="panel risk-plot" style="--threshold:${position(threshold)}">
+   <header><div><h2>잔여 위험 상위 ${top.length}건</h2><p class="sub">선택안 적용 후 점수가 높은 순서</p></div>
+     <div class="score-key"><span><i class="key-before"></i>통제 전</span><span><i class="key-after"></i>선택안 후</span><span><i class="key-limit"></i>대응 기준 ${threshold}점</span></div></header>
+   <ul class="risk-plot-list">${marks}</ul>
+   <div class="risk-axis" aria-hidden="true"><span>0점</span><span>${scaleMax}점</span></div>
+ </section>`;
+}
+function riskRegister(rows,threshold) {
+ const term=query.trim().toLowerCase();
+ const matched=rows.filter(row=>{
+   const needsAction=row.after>=threshold;
+   return (filter==='all'||(filter==='risk')===needsAction)&&
+     [row.id,row.threat,row.asset].some(value=>String(value).toLowerCase().includes(term));
+ });
+ if(!matched.length) return `<div class="risk-empty">${term?'검색어와 일치하는 시나리오가 없습니다.':filter==='risk'?'현재 선택안에서 대응 기준에 해당하는 시나리오가 없습니다.':'현재 선택안에서 기준 미만인 시나리오가 없습니다.'}</div>`;
+ const pageSize=7, pages=Math.ceil(matched.length/pageSize);
+ riskPage=Math.min(riskPage,pages);
+ const start=(riskPage-1)*pageSize,visible=matched.slice(start,start+pageSize);
+ const items=visible.map(row=>{
+   const warning=row.after>=threshold;
+   return `<tr><th scope="row" class="scenario-cell"><span class="code">${row.id}</span><div><button type="button" class="scenario-name" data-risk-detail="${row.id}" aria-label="${row.id} ${esc(row.threat)} 점수 근거">${esc(row.threat)} <span aria-hidden="true">↗</span></button><small>${esc(row.asset)}</small></div></th>
+     <td data-stage="통제 전">${row.before}</td><td data-stage="선택안 후" class="current-score ${warning?'over-limit':''}">${row.after}</td><td data-stage="보완안 후">${row.extra}</td>
+     <td class="decision">${badge(warning?'대응 필요':'기준 미만',warning)}</td></tr>`;
+ }).join('');
+ return `<table class="risk-register"><caption class="sr">시나리오별 최고 위험점수와 선택안 판정</caption><thead><tr><th scope="col">위험 시나리오 · 자산</th><th scope="col">통제 전</th><th scope="col">선택안 후</th><th scope="col">보완안 후</th><th scope="col">선택안 판정</th></tr></thead><tbody>${items}</tbody></table>
+   <div class="risk-paging"><span>${matched.length}건 중 ${start+1}–${start+visible.length}건</span>${pages>1?`<nav aria-label="시나리오 목록 페이지"><button class="smallbtn" data-risk-page="${riskPage-1}" ${riskPage===1?'disabled':''}>이전</button><span>${riskPage} / ${pages}</span><button class="smallbtn" data-risk-page="${riskPage+1}" ${riskPage===pages?'disabled':''}>다음</button></nav>`:''}</div>`;
+}
+function showRiskDetail(id) {
+ const row=riskRows().find(value=>value.id===id);
+ if(!row)return;
+ const origin=row.r-44,threshold=g(6,'C11');
+ const dimensions=[['신체','F','K','J'],['심리','G','L','K'],['환경','H','M','L']];
+ const lines=dimensions.map(([name,asset,before,after])=>`<tr><th scope="row">${name}</th><td>${g(1,asset+origin)}</td><td>${g(1,before+origin)}</td><td><strong>${g(1,after+row.r)}</strong></td></tr>`).join('');
+ modal(row.id+' · '+row.threat,`<p class="sub">평가 자산 · ${esc(row.asset)}</p>
+   <div class="risk-detail-result"><div><span>선택안 후 최고점</span><strong>${row.after}<small>점</small></strong></div><div>${badge(row.after>=threshold?'대응 필요':'기준 미만',row.after>=threshold)}<small>대응 기준 ${threshold}점</small></div></div>
+   <h3 class="risk-detail-title">특성별 위험점수</h3><p class="sub">각 특성의 자산 점수에 위협 빈도(T)와 취약성(V)을 더합니다.</p>
+   <table class="risk-evidence"><thead><tr><th>특성</th><th>자산 점수</th><th>통제 전</th><th>선택안 후</th></tr></thead><tbody>${lines}</tbody></table>
+   <div class="risk-factors"><span>위협 빈도(T) <strong>${g(1,'D'+row.r)} → ${g(1,'H'+row.r)}</strong></span><span>취약성(V) <strong>${g(1,'E'+row.r)} → ${g(1,'I'+row.r)}</strong></span></div>`);
+}
 function risks(){
- const matched=riskRows().filter(x=>(filter==='all'||x.after>=g(6,'C11'))&&(x.id+' '+x.threat+' '+x.asset).toLowerCase().includes(query.toLowerCase()));
- return pagehead('위험 평가','신체·심리·환경별 자산 점수에 위협 빈도와 취약성을 더하고, 세 점수 중 최고점으로 대응 여부를 판정합니다.')+
- `<article class="panel"><header><h2>시나리오별 잔여 위험</h2><span class="meta">${matched.length}건</span></header><div class="toolbar"><button data-filter="all" class="chip ${filter==='all'?'active':''}">전체</button><button data-filter="risk" class="chip ${filter==='risk'?'active':''}">대응 필요</button><input id="riskSearch" class="searchbox" type="search" placeholder="위험 ID·시나리오·자산 검색" aria-label="시나리오 검색" value="${esc(query)}"></div>${riskTable(matched)}</article>${sourceTables(1)}`;
+ const rows=riskRows(),threshold=g(6,'C11');
+ const count=key=>rows.filter(row=>row[key]>=threshold).length;
+ const filters=[['all','전체',rows.length],['risk','대응 필요',count('after')],['below','기준 미만',rows.length-count('after')]];
+ return pagehead('위험 평가',`신체·심리·환경 중 최고점이 ${threshold}점 이상이면 대응이 필요합니다.`)+
+ `<div class="risk-overview">
+     <section class="risk-summary"><h2>선택안 후 대응 필요</h2><div class="risk-count"><strong>${count('after')}</strong>건 <span>/ 전체 ${rows.length}건</span></div>
+       <dl><div><dt>통제 전</dt><dd>${count('before')}건</dd></div><div><dt>보완안 후</dt><dd>${count('extra')}건</dd></div></dl><a href="#controls">통제 계획 보기 <span aria-hidden="true">→</span></a>
+     </section>${riskScoreChart(rows,threshold)}
+   </div>
+   <section class="panel risk-list"><header><div><h2>시나리오별 평가</h2><p class="sub">시나리오명을 누르면 특성별 점수 근거를 볼 수 있습니다.</p></div></header>
+     <div class="risk-tools"><div class="risk-filters" role="group" aria-label="선택안 판정 필터">${filters.map(([key,label,total])=>`<button type="button" class="chip" data-filter="${key}" aria-label="${label}" aria-pressed="${filter===key}">${label}<span>${total}</span></button>`).join('')}</div>
+     <input id="riskSearch" class="searchbox" type="search" placeholder="위험 ID · 시나리오 · 자산 검색" aria-label="시나리오 검색" value="${esc(query)}"></div>
+     <div id="riskResults">${riskRegister(rows,threshold)}</div></section>${sourceTables(1)}`;
 }
 function domainChart(){
  const rows=seq(47,51),cap=Math.max(1,...rows.map(r=>g(2,'I'+r)));
@@ -100,7 +161,7 @@ function guide(){
 }
 function render(syncHash=true){
  const parts=location.hash.slice(1).split('/'),chosen=routes.indexOf(parts[0]),old=active;
- active=chosen<0?0:chosen;if(old!==active){filter='all';query='';}
+ active=chosen<0?0:chosen;if(old!==active){filter='all';query='';riskPage=1;}
  $('#tabs').innerHTML=titles.map((t,i)=>`<a href="#${routes[i]}" ${i===active?'aria-current="page"':''}>${esc(t)}</a>`).join('');
  $('#main').innerHTML=[overview,risks,controls,analysis,appearances,assets,guide][active]();
  document.title=titles[active]+' · 김동훈의 선발 데뷔 위험관리';
@@ -146,7 +207,17 @@ document.addEventListener('click',e=>{
  if(b.dataset.action==='confirm-reset'){$('#dialog').close();change(()=>{model.overrides=Object.create(null);model.cache.clear();});notify('엑셀 기본값으로 초기화했습니다.');return;}
  if(b.dataset.preset){change(()=>controlRows.forEach(r=>model.set('2:E'+r,selection(b.dataset.preset,r))));notify('통제 조합을 적용했습니다.');return;}
  if(b.dataset.toggle){const k='2:E'+b.dataset.toggle;change(()=>model.set(k,1-model.get(k)));return;}
- if(b.dataset.filter){filter=b.dataset.filter;render(false);return;}
+ if(b.dataset.riskDetail){showRiskDetail(b.dataset.riskDetail);return;}
+ if(b.dataset.filter){
+   filter=b.dataset.filter;riskPage=1;
+   for(const chip of document.querySelectorAll('[data-filter]'))chip.setAttribute('aria-pressed',String(chip===b));
+   $('#riskResults').innerHTML=riskRegister(riskRows(),g(6,'C11'));return;
+ }
+ if(b.dataset.riskPage){
+   riskPage=Number(b.dataset.riskPage);
+   $('#riskResults').innerHTML=riskRegister(riskRows(),g(6,'C11'));
+   $('#riskResults .scenario-name')?.focus();return;
+ }
  if(b.dataset.control){const r=b.dataset.control;editForm(['2:K'+r,'2:N'+r,'2:O'+r],g(2,'B'+r)+' 통제 가정');return;}
  if(b.dataset.edit){
    const k=b.dataset.edit;
@@ -156,7 +227,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{
  if(e.target.id==='doa'){$('#doaValue').textContent=e.target.value+'점';e.target.setAttribute('aria-valuetext',e.target.value+'점');}
- if(e.target.id==='riskSearch'){query=e.target.value;const pos=e.target.selectionStart;render(false);const box=$('#riskSearch');box.focus({preventScroll:true});box.setSelectionRange(pos,pos);}
+ if(e.target.id==='riskSearch'){query=e.target.value;riskPage=1;$('#riskResults').innerHTML=riskRegister(riskRows(),g(6,'C11'));}
 });
 document.addEventListener('change',e=>{if(e.target.id==='doa'){const v=e.target.valueAsNumber;change(()=>model.set('6:C11',v));$('#doa')?.focus({preventScroll:true});}});
 $('#dialog').addEventListener('click',e=>{if(e.target===$('#dialog')){const b=e.target.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)e.target.close();}});
