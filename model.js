@@ -15,6 +15,7 @@ const grid = (() => {
   }
   return {col,point,bounds};
 })();
+const isFollowupKey=key=>/^4:[B-I]1[234]$/.test(key);
 class RiskModel {
   constructor(book, changes={}) {
     this.book=book;
@@ -24,6 +25,10 @@ class RiskModel {
     for(const [key,value] of Object.entries(changes)) if(this.accepts(key,value)) this.overrides[key]=value;
   }
   accepts(key,value) {
+    if(isFollowupKey(key)){
+      if(!Number.isSafeInteger(value)||value<0)return false;
+      return !key.startsWith('4:B')||(value>=1&&value<=2958465);
+    }
     const rule=this.book.editable[key];
     if(!rule || !Number.isFinite(value)) return false;
     const [lo,hi,step]=rule;
@@ -35,7 +40,6 @@ class RiskModel {
     this.cache.clear();
   }
   get(key) {
-    if(key.startsWith('4:')) return this.book.cells[key]??null;
     if(Object.hasOwn(this.overrides,key)) return this.overrides[key];
     const f=this.book.expressions[key];
     if(!f) return this.book.cells[key]??null;

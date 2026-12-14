@@ -10,7 +10,9 @@ const storeKey='ku-first-start-risk-2026-v1';
 let stored={};
 try {stored=JSON.parse(localStorage.getItem(storeKey)||'{}')||{};}catch{}
 const model=new RiskModel(BOOK,stored);
-const g=(s,a)=>model.get(s+':'+a);
+const teamModel=new RiskModel(BOOK);
+const viewModel=()=>active===0?teamModel:model;
+const g=(s,a)=>viewModel().get(s+':'+a);
 const base=(s,a)=>BOOK.cells[s+':'+a];
 let active=0,filter='all',query='',riskPage=1,msgTimer;
 const controlRows=seq(14,33);
@@ -23,7 +25,7 @@ function currentPreset(){return presets.find(([mode])=>controlRows.every(r=>g(2,
 function notify(s){const el=$('#notice');el.textContent=s;clearTimeout(msgTimer);msgTimer=setTimeout(()=>el.textContent='',2600);}
 function persist(){try{localStorage.setItem(storeKey,JSON.stringify(model.overrides));return true;}catch{return false;}}
 function change(mutator){
- const expanded=[...document.querySelectorAll('details[open]')].map(d=>d.dataset.lo);
+ const expanded=[...document.querySelectorAll('details.detailgroup[open]')].map(d=>d.dataset.lo);
  const y=window.scrollY,focused=document.activeElement,focusKey=focused?.dataset.toggle||focused?.dataset.preset;
  mutator();const saved=persist();render(false);
  for(const lo of expanded){const det=document.querySelector('details[data-lo="'+lo+'"]');if(det)det.open=true;}
@@ -46,18 +48,14 @@ function doaSlider(){
 }
 function card(label,value,unit,note,feature=false){return `<article class="card ${feature?'featured':''}"><div class="label">${label}</div><div class="metric">${fmt(value)}<small>${unit}</small></div><p>${note}</p></article>`;}
 function overview(){
- return `<div class="hero"><div><div class="season">KU리그 · 2027년 1학기</div><h1>김동훈의 선발 데뷔 위험관리</h1><p>공식 기록지에 선발로 이름을 올리고 첫 타자를 상대할 때까지.</p><button class="primary" data-action="simulate">통제 조합 시뮬레이션 <span aria-hidden="true">↗</span></button></div></div>
- <div class="sectionhead"><h2>위험 현황</h2><p class="sub">시나리오 31개 · 대응 기준 ${g(6,'C11')}점</p></div>
- <div class="metrics">${card('통제 전 대응 대상',g(0,'E6'),'건','통제 적용 전 최고점 기준')}${card('선택안 후 대응 대상',g(0,'H6'),'건','현재 조합의 예상 잔여 위험',true)}${card('보완안 후 대응 대상',g(0,'K6'),'건','R01·R02 보완 통제 포함')}${card('선택안 예상 비용',g(0,'K15'),'원','통제 '+g(0,'K13')+'개 · '+fmt(g(0,'K14'))+'분')}</div>
- <div class="split"><article class="panel"><header><div><h2>위험점수 분포</h2><p class="sub">최고점 구간별 시나리오 수 (건)</p></div><a class="textbtn" href="#risks">위험 평가 ↗</a></header>${distribution()}</article>
- <article class="panel" id="sim"><header><div><h2>통제 조합 시뮬레이션</h2><p class="sub">현재 선택안에 투수 인계와 이닝별 피로 기록을 추가해 보완안을 비교합니다.</p></div></header>${presetButtons()}${doaSlider()}<div class="row actionline"><a class="textbtn" href="#controls">통제 20개 직접 선택 →</a><button class="textbtn" data-action="reset">가정 초기화</button></div></article></div>
- <div class="sectionhead"><h2>잔여 위험이 높은 시나리오</h2><a class="textbtn" href="#risks">전체 보기 →</a></div><div class="panel">${riskTable(riskRows().slice(0,5))}</div>${sourceTables(0)}`;
+ return `<div class="hero"><div><div class="season">KU리그 · 2027년 1학기</div><h1>김동훈의 선발 데뷔 위험관리</h1><p>선발 등판을 준비하며 31개 위험 시나리오를 평가했습니다.</p></div></div>
+ <div class="sectionhead"><h2>우리 팀의 분석 결과</h2><span class="sub">기준 7경기 · 대응 기준 ${g(6,'C11')}점</span></div>
+ <div class="metrics">${card('통제 전 대응 대상',g(0,'E6'),'건','31개 시나리오 중 기준 이상')}${card('팀 선택안 후 대응 대상',g(0,'H6'),'건','어깨 통증과 팔꿈치 피로',true)}${card('보완안 후 대응 대상',g(0,'K6'),'건','투수 인계와 피로 기록 추가')}${card('팀 선택안 예상 비용',g(0,'K15'),'원','통제 '+g(0,'K13')+'개 · '+fmt(g(0,'K14'))+'분')}</div>
+ <div class="team-invite"><p>팀의 선택으로 어깨와 팔꿈치 위험은 각각 <strong>14점 → 12점</strong>이 됐습니다. 통제 조합을 바꾸면 비용과 남은 위험은 어떻게 달라질까요?</p><a class="primary" href="#controls">직접 시뮬레이션 해보기</a></div>
+ <div class="split"><article class="panel"><header><div><h2>팀 선택안의 점수 분포</h2><p class="sub">최고점 구간별 시나리오 수</p></div></header>${distribution()}</article>${riskScoreChart(riskRows(),g(6,'C11'))}</div>${sourceTables(0)}`;
 }
 function riskRows(){return seq(57,87).map(r=>({r,id:g(1,'B'+r),threat:g(1,'C'+r),asset:g(1,'D'+(r-44)),before:g(1,'M'+r),after:g(1,'N'+r),extra:g(1,'Q'+r),count:g(1,'P'+r)})).sort((a,b)=>b.after-a.after||b.before-a.before||a.id.localeCompare(b.id));}
 function badge(t,warning){return `<span class="badge ${warning?'warn':''}">${esc(t)}</span>`;}
-function riskTable(rows){
- return `<div class="scroll"><table class="tidy wide"><thead><tr><th>위험 ID</th><th>시나리오</th><th class="num">통제 전</th><th class="num">선택안 후</th><th class="num">보완안 후</th><th>선택안 판정</th></tr></thead><tbody>${rows.map(v=>`<tr><td class="code">${v.id}</td><td><strong>${esc(v.threat)}</strong><span class="minor">${esc(v.asset)}</span></td><td class="num">${v.before}</td><td class="num"><strong>${v.after}</strong></td><td class="num">${v.extra}</td><td>${badge(v.after>=g(6,'C11')?'대응 필요':'기준 미만',v.after>=g(6,'C11'))}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">조건에 맞는 시나리오가 없습니다.</td></tr>'}</tbody></table></div>`;
-}
 function pagehead(t,sub){return `<div class="pagehead"><h1>${esc(t)}</h1><p>${esc(sub)}</p></div>`;}
 function riskScoreChart(rows,threshold) {
  const top=rows.slice(0,4);
@@ -123,7 +121,7 @@ function risks(){
    <section class="panel risk-list"><header><div><h2>시나리오별 평가</h2><p class="sub">시나리오명을 누르면 특성별 점수 근거를 볼 수 있습니다.</p></div></header>
      <div class="risk-tools"><div class="risk-filters" role="group" aria-label="선택안 판정 필터">${filters.map(([key,label,total])=>`<button type="button" class="chip" data-filter="${key}" aria-label="${label}" aria-pressed="${filter===key}">${label}<span>${total}</span></button>`).join('')}</div>
      <input id="riskSearch" class="searchbox" type="search" placeholder="위험 ID · 시나리오 · 자산 검색" aria-label="시나리오 검색" value="${esc(query)}"></div>
-     <div id="riskResults">${riskRegister(rows,threshold)}</div></section>${sourceTables(1)}`;
+     <div id="riskResults">${riskRegister(rows,threshold)}</div><div class="report-actions"><button class="outline" data-action="export">결과표 다운로드 (.xlsx)</button></div></section>${sourceTables(1)}`;
 }
 function domainChart(){
  const rows=seq(47,51),cap=Math.max(1,...rows.map(r=>g(2,'I'+r)));
@@ -133,8 +131,9 @@ function domainChart(){
  }).join('');
 }
 function controls(){
- return pagehead('통제 계획','20개 후보 중 적용할 통제를 선택하세요. 예상 소요 시간과 비용, 위험점수에 즉시 반영됩니다.')+
- `<div class="split"><article class="panel"><header><h2>선택한 통제 조합</h2><span class="meta">${hint}</span></header>${presetButtons()}<p class="compactgap"><strong>${g(0,'K13')}개 채택 · ${fmt(g(0,'K15'))}원</strong> <small class="sub">총 ${fmt(g(0,'K14'))}분</small></p>${doaSlider()}</article><article class="panel"><header><h2>영역별 통제 후보와 채택</h2></header>${domainChart()}</article></div>
+ return pagehead('내 통제 시뮬레이션','20개 후보 중 적용할 통제를 선택하세요. 변경 사항은 이 브라우저에 저장됩니다.')+
+ `<div class="metrics">${card('내 선택안 후 대응 대상',g(0,'K17'),'건','팀 선택안 '+teamModel.get('0:K17')+'건',true)}${card('예상 총비용',g(0,'K15'),'원','팀 선택안 '+fmt(teamModel.get('0:K15'))+'원')}${card('투입 시간',g(0,'K14'),'분','팀 선택안 '+teamModel.get('0:K14')+'분')}${card('채택한 통제',g(0,'K13'),'개','전체 후보 20개')}</div><div class="report-actions"><button class="primary" data-action="export">결과표 다운로드 (.xlsx)</button><a href="#risks" class="textbtn">31개 위험점수 보기 →</a><button class="textbtn" data-action="reset">가정 초기화</button></div>`+
+ `<div class="split"><article class="panel"><header><h2>통제 조합과 대응 기준</h2><span class="meta">${hint}</span></header>${presetButtons()}${doaSlider()}<a href="#appearances" class="textbtn">후속 등판 입력·재평가 →</a></article><article class="panel"><header><h2>영역별 통제 후보와 채택</h2></header>${domainChart()}</article></div>
  <div class="sectionhead"><h2>통제 후보</h2><a href="#risks" class="textbtn">잔여 위험 확인 →</a></div><div class="panel scroll"><table class="tidy wide"><thead><tr><th>채택</th><th>통제 코드</th><th>조치와 측정 지표</th><th class="num">시간</th><th class="num">예상 비용</th><th>가정</th></tr></thead><tbody>${controlRows.map(r=>{
   const on=Boolean(g(2,'E'+r)),id=g(2,'B'+r);
   return `<tr><td><button role="switch" aria-label="${esc(id)} 채택" aria-checked="${on}" class="toggle" data-toggle="${r}"><i></i></button></td><td class="code">${id}</td><td><strong>${esc(g(2,'D'+r))}</strong><span class="minor">${esc(g(2,'G'+r))}</span></td><td class="num">${fmt(g(2,'K'+r))}분</td><td class="num">${fmt(g(2,'F'+r))}원</td><td><button class="smallbtn" data-control="${r}">조정</button></td></tr>`;
@@ -149,9 +148,9 @@ function analysis(){
 }
 function appearances(){
  const rows=seq(53,59);
- return pagehead('등판 기록','과거 경기 기록은 읽기 전용입니다. 아래 날짜·투구 수·결과율은 모든 통제 조합에서 같은 값으로 유지됩니다.')+
+ return pagehead('등판 기록','기준 7경기는 팀이 분석한 과거 기록입니다. 후속 경기 입력은 개인 시뮬레이션에 반영됩니다.')+followupPanel()+
  `<article class="panel"><header><h2>기준 7경기 투구 기록</h2>${badge('읽기 전용',false)}</header><div class="scroll"><table class="tidy wide"><thead><tr><th>경기일</th><th class="num">투구 수</th><th class="num">스트라이크율</th><th class="num">초구 스트라이크율</th><th class="num">기록상 사사구율</th><th class="num">직구 구속</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${displayValue('3:B'+r)}</td><td class="num">${g(3,'G'+r)}구</td><td class="num">${g(3,'C'+r).toFixed(1)}%</td><td class="num">${g(3,'E'+r).toFixed(1)}%</td><td class="num">${g(3,'D'+r).toFixed(1)}%</td><td class="num">${g(3,'F'+r)} km/h</td></tr>`).join('')}</tbody></table></div></article>
- <div class="panel compactgap"><h2>후속 평가 등판</h2><p class="sub">${seq(12,14).filter(r=>g(4,'J'+r)==='완료').length} / 3경기 기록 완료. 원본에 포함된 후속 평가 기록과 월별 통제 실적은 아래에서 조회할 수 있습니다.</p></div>${sourceTables(4)}`;
+ ${sourceTables(4)}`;
 }
 function assets(){return pagehead('자산과 위협','선발 데뷔에 필요한 자산 12개와 이를 위협하는 시나리오 31개의 평가 근거입니다.')+`<article class="panel"><header><h2>자산별 위험 시나리오</h2></header><div class="scroll"><table class="tidy wide"><thead><tr><th>자산</th><th>위험 시나리오</th><th>위험 ID</th></tr></thead><tbody>${seq(105,116).map(r=>`<tr><td><strong>${esc(g(5,'D'+r))}</strong></td><td>${esc(g(5,'E'+r))}</td><td class="code">${esc(g(5,'I'+r))}</td></tr>`).join('')}</tbody></table></div></article>${sourceTables(5)}`;}
 function guide(){
@@ -168,11 +167,16 @@ function render(syncHash=true){
  if(syncHash){
    if(parts[1]&&/^\d+$/.test(parts[1])){
      const n=Number(parts[1]),det=[...document.querySelectorAll('details.detailgroup')].find(d=>+d.dataset.lo<=n&&n<=+d.dataset.hi);
-     if(det){openGroup(det);det.open=true;requestAnimationFrame(()=>(det.querySelector('[data-cellrow="'+n+'"]')||det).scrollIntoView({block:'start'}));}
+     if(det){openGroup(det);det.open=true;const raw=det.querySelector('.source-rows');if(raw)raw.open=true;requestAnimationFrame(()=>(det.querySelector('[data-cellrow="'+n+'"]')||det).scrollIntoView({block:'start'}));}
    }else{window.scrollTo({top:0,behavior:'instant'});}
  }
 }
-function openGroup(d){const body=d.querySelector('.groupbody');if(body.childElementCount===0)body.innerHTML=rawSection(+d.dataset.sheet,+d.dataset.lo,+d.dataset.hi);}
+function openGroup(d){
+ const body=d.querySelector('.groupbody');
+ if(body.childElementCount)return;
+ const sheet=+d.dataset.sheet,lo=+d.dataset.lo,hi=+d.dataset.hi,chart=archiveChart(sheet,lo);
+ body.innerHTML=chart?chart+`<details class="source-rows"><summary>원문 표와 수식 보기</summary>${rawSection(sheet,lo,hi)}</details>`:rawSection(sheet,lo,hi);
+}
 document.addEventListener('toggle',e=>{if(e.target.matches('details.detailgroup')&&e.target.open)openGroup(e.target);},true);
 window.addEventListener('hashchange',()=>render(true));
 function modal(title,body){
@@ -188,6 +192,7 @@ function editForm(keys,title){
  modal(title,`<form id="editForm">${fields}<p class="sub" id="formError" role="alert"></p><div class="row compactgap"><span class="minor">${hint}</span><button type="submit" class="primary">가정 적용</button></div></form>`);
 }
 document.addEventListener('submit',e=>{
+ if(e.target.id==='gameForm'){e.preventDefault();saveGame(e.target);return;}
  if(e.target.id!=='editForm')return;e.preventDefault();
  const updates=[...e.target.querySelectorAll('[data-key]')].map(el=>[el.dataset.key,el.valueAsNumber/(BOOK.editable[el.dataset.key][3]==='percent'?100:1)]);
  if(updates.some(([k,v])=>!model.accepts(k,v))){$('#formError').textContent='허용된 범위의 숫자를 입력해 주세요.';return;}
@@ -198,13 +203,16 @@ document.addEventListener('submit',e=>{
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.matches('.close')){$('#dialog').close();return;}
- if(b.dataset.action==='simulate'){location.hash='controls';return;}
+ if(b.dataset.action==='export'){downloadResults();return;}
+ if(b.dataset.game){openGame(Number(b.dataset.game));return;}
+ if(b.dataset.removeGame){const r=Number(b.dataset.removeGame);$('#dialog').close();modal('평가 등판 '+(r-11)+' 기록을 삭제할까요?',`<p>삭제 후 남은 경기 수에 맞춰 다시 평가합니다.</p><div class="report-actions"><button class="outline" data-action="cancel">취소</button><button class="primary" data-confirm-remove="${r}">기록 삭제</button></div>`);return;}
+ if(b.dataset.confirmRemove){$('#dialog').close();change(()=>removeGame(Number(b.dataset.confirmRemove)));return;}
  if(b.dataset.action==='reset'){
-   if(!Object.keys(model.overrides).length){notify('현재 엑셀 기본값과 같습니다.');return;}
+   if(!Object.keys(model.overrides).some(k=>!isFollowupKey(k))){notify('현재 엑셀 기본값과 같습니다.');return;}
    modal('가정을 초기화할까요?','<p>저장한 통제 조합과 비용·기준 가정을 엑셀 기본값으로 되돌립니다.</p><div class="toolbar"><button class="outline" data-action="cancel">취소</button><button class="primary" data-action="confirm-reset">기본값으로 초기화</button></div>');return;
  }
  if(b.dataset.action==='cancel'){$('#dialog').close();return;}
- if(b.dataset.action==='confirm-reset'){$('#dialog').close();change(()=>{model.overrides=Object.create(null);model.cache.clear();});notify('엑셀 기본값으로 초기화했습니다.');return;}
+ if(b.dataset.action==='confirm-reset'){$('#dialog').close();change(()=>{for(const k of Object.keys(model.overrides))if(!isFollowupKey(k))delete model.overrides[k];model.cache.clear();});notify('통제와 기준 가정을 초기화했습니다.');return;}
  if(b.dataset.preset){change(()=>controlRows.forEach(r=>model.set('2:E'+r,selection(b.dataset.preset,r))));notify('통제 조합을 적용했습니다.');return;}
  if(b.dataset.toggle){const k='2:E'+b.dataset.toggle;change(()=>model.set(k,1-model.get(k)));return;}
  if(b.dataset.riskDetail){showRiskDetail(b.dataset.riskDetail);return;}

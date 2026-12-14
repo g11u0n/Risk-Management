@@ -139,3 +139,39 @@
   .risk-register [data-stage]::before {content: attr(data-stage); display: block; font-size: 11px; font-weight: 500; color: var(--muted)}
   .risk-paging {margin-top: 6px}
 }
+.team-invite {
+  display:flex; align-items:center; justify-content:space-between; gap:20px;
+  margin:15px 0 22px; padding:18px 22px; border-radius:12px; background:var(--ink); color:#fff;
+}
+.team-invite p {max-width:760px}
+.team-invite .primary {flex-shrink:0; font-weight:800}
+.report-actions {display:flex; flex-wrap:wrap; align-items:center; gap:12px 18px; margin:16px 0}
+.report-actions .primary {background:var(--crimson);color:white}
+.followup {margin-bottom:17px}
+.followup header>strong {color:var(--crimson);white-space:nowrap}
+.game-slots {display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
+.game-slot {background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.game-slot small {display:block;font-size:12px;color:var(--muted)}
+.followup-status {margin:12px 0;font-size:14px;font-weight:700}
+.game-fields {display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+.form-error {color:var(--crimson);font-size:14px}
+.detail-visual {display:block;margin:0 0 13px;padding:14px 18px 16px;background:#fcfbf8;border:1px solid var(--line);border-radius:9px}
+.detail-visual figcaption {font-size:16px;font-weight:800;margin-bottom:10px}
+.detail-visual .chart {max-height:240px}
+.measure-bars {padding:0;list-style:none;margin:0;display:grid;gap:7px}
+.measure-bars li {display:grid;grid-template-columns:minmax(100px,1fr) minmax(70px,2fr) minmax(54px,auto);gap:12px;align-items:center;font-size:14px}
+.measure-bars i {display:block;height:7px;background:#eae4dc;border-radius:4px;overflow:hidden}
+.measure-bars b {display:block;height:100%;border-radius:4px;background:var(--crimson)}
+.measure-bars strong {text-align:right;font-weight:750}
+.asset-matrix .strong-asset {background:var(--cream);font-weight:800}
+.source-rows>summary {cursor:pointer;font-size:13px;font-weight:700;color:var(--muted);padding:6px}
+.source-rows[open]>summary {margin-bottom:9px}
+@media(max-width:700px){
+  .team-invite {align-items:flex-start;flex-direction:column;gap:12px;padding:16px}
+  .game-slots {grid-template-columns:1fr}
+  .game-fields {gap:0 9px}
+  .game-fields .field,.game-fields input {min-width:0}
+  .detail-visual {padding:11px}
+  .detail-visual .figure img {min-width:0}
+  .measure-bars li {grid-template-columns:minmax(70px,1.2fr) minmax(48px,1fr) auto;gap:6px;font-size:12px}
+}

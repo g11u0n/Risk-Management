@@ -25,10 +25,10 @@ const mergeIndex=BOOK.sheets.map((s,i)=>{
  return result;
 });
 function displayValue(key){
- const value=model.get(key),format=BOOK.formats[key]||'General';
+ const value=viewModel().get(key),format=BOOK.formats[key]||'General';
  if(value===null||value===undefined||value==='')return '';
  if(typeof value!=='number')return String(value);
- if(BOOK.fixedDates.includes(key)||format==='m/d') {
+ if(BOOK.fixedDates.includes(key)||format==='m/d'||/^4:B1[234]$/.test(key)) {
    const d=new Date(Date.UTC(1899,11,30)+Math.round(value)*86400000);
    return d.toISOString().slice(0,10);
  }
