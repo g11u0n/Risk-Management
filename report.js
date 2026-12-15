@@ -10,14 +10,14 @@ function simulationSheets(){
  for(const row of riskRows()){
    risks.push([row.id,row.threat,row.asset,baseline(1,'N'+row.r),row.before,row.after,row.extra,read(6,'C11'),row.after>=read(6,'C11')?'대응 필요':'기준 미만']);
  }
- const controls=[['코드','통제 항목','팀 채택','내 채택','투입 시간 (분)','직접비 (원)','시간 비용 (원)','예상 비용 (원)','빈도 감소','취약성 감소']];
+ const controls=[['코드','통제 항목','팀 채택','내 채택','투입 시간 (분)','직접비 (원)','시간 비용 (원)','예상 비용 (원)','빈도 감소','취약성 감소','영역','성과 지표 및 목표','담당','증빙']];
  for(const r of controlRows){
    controls.push([read(2,'B'+r),read(2,'D'+r),baseline(2,'E'+r)?'채택':'미채택',read(2,'E'+r)?'채택':'미채택',
-     ...['K','L','S','F','N','O'].map(col=>read(2,col+r))]);
+     ...['K','L','S','F','N','O','R','G','P','Q'].map(col=>read(2,col+r))]);
  }
- const games=[['평가 등판',...gameFields.map(([,label])=>label),'상태']];
+ const games=[['평가 등판',...gameFields.map(([,label])=>label),'상태','포수와 사전 합의']];
  for(const r of [12,13,14]){
-   games.push([r-11,gameDate(read(4,'B'+r)),...gameFields.slice(1).map(([col])=>read(4,col+r)),read(4,'J'+r)||'대기']);
+   games.push([r-11,gameDate(read(4,'B'+r)),...gameFields.slice(1).map(([col])=>read(4,col+r)),read(4,'J'+r)||'대기', ['미합의','합의'][read(4,'K'+r)]||'미기록']);
  }
  const before=withoutFollowup();
  const grades=[['항목','기록 반영 전 (%)','현재 평가 비율 (%)','반영 전 V','현재 V','반영 전 선택안 점수','현재 선택안 점수','평가 근거']];
@@ -31,7 +31,7 @@ function simulationSheets(){
  }
  return [
    ['결과 요약',summary,[34,24,25]],['위험 평가',risks,[13,48,29,19,18,19,19,17,18]],
-   ['통제 선택',controls,[14,48,13,13,18,17,17,17,14,14]],['후속 등판',games,[14,18,22,19,20,22,14,20,18,14]],
+   ['통제 선택',controls,[14,48,13,13,18,17,17,17,14,14,13,57,25,38]],['후속 등판',games,[14,18,22,19,20,22,14,20,18,14,24]],
    ['등판 재평가',grades,[33,23,24,14,14,23,23,53]],['계산 가정',assumptions,[42,27,16]]
  ];
 }

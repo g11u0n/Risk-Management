@@ -1,7 +1,7 @@
 'use strict';
 const assetPath=name=>window.siteFiles?.[name]||'./assets/'+name+'?v=crimson';
-const routes=['overview','risks','controls','analysis','appearances','assets','guide'];
-const titles=BOOK.sheets.map(s=>s.name);
+const routes=['overview','risks','controls','analysis','appearances','assets','guide','trace'];
+const titles=BOOK.sheets.map(s=>s.name).concat('위험별 조회');
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const seq=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
@@ -74,7 +74,7 @@ function overview(){
        <p>팀 선택안에서 어깨 통증과 팔꿈치 피로는 각각 <strong>${g(0,'K18')}점</strong>입니다.</p>
        <p>후속 투수 인계와 이닝별 피로 기록을 추가하면 두 점수 모두 <b>${g(0,'M18')}점</b>으로 내려갑니다. ${fmt(costDiff)}원과 ${fmt(timeDiff)}분이 더 듭니다.</p>
      </div>
-     <a class="primary" href="#controls">직접 시뮬레이션 해보기 <span aria-hidden="true">→</span></a>
+     <div class="trace-actions"><a class="primary" href="#controls">직접 시뮬레이션 해보기 <span aria-hidden="true">→</span></a><a class="trace-link" href="#trace/R10">위험별 조회 · 풀카운트 사례 보기 →</a></div>
    </div>
  </section>
  <div class="split team-charts">
@@ -134,7 +134,7 @@ function showRiskDetail(id) {
  const dimensions=[['신체','F','K','J'],['심리','G','L','K'],['환경','H','M','L']];
  const lines=dimensions.map(([name,asset,before,after])=>`<tr><th scope="row">${name}</th><td>${g(1,asset+origin)}</td><td>${g(1,before+origin)}</td><td><strong>${g(1,after+row.r)}</strong></td></tr>`).join('');
  modal(row.id+' · '+row.threat,`<p class="sub">평가 자산 · ${esc(row.asset)}</p>
-   <div class="risk-detail-result"><div><span>선택안 후 최고점</span><strong>${row.after}<small>점</small></strong></div><div>${badge(row.after>=threshold?'대응 필요':'기준 미만',row.after>=threshold)}<small>대응 기준 ${threshold}점</small></div></div>
+   <a class="trace-link" href="#trace/${row.id}">이 위험의 통제와 KPI 조회 →</a><div class="risk-detail-result"><div><span>선택안 후 최고점</span><strong>${row.after}<small>점</small></strong></div><div>${badge(row.after>=threshold?'대응 필요':'기준 미만',row.after>=threshold)}<small>대응 기준 ${threshold}점</small></div></div>
    <h3 class="risk-detail-title">특성별 위험점수</h3><p class="sub">각 특성의 자산 점수에 위협 빈도(T)와 취약성(V)을 더합니다.</p>
    <table class="risk-evidence"><thead><tr><th>특성</th><th>자산 점수</th><th>통제 전</th><th>선택안 후</th></tr></thead><tbody>${lines}</tbody></table>
    <div class="risk-factors"><span>위협 빈도(T) <strong>${g(1,'D'+row.r)} → ${g(1,'H'+row.r)}</strong></span><span>취약성(V) <strong>${g(1,'E'+row.r)} → ${g(1,'I'+row.r)}</strong></span></div>`);
@@ -194,15 +194,16 @@ function appearances(){
 }
 function assets(){return pagehead('자산과 위협','선발 데뷔에 필요한 자산 12개와 이를 위협하는 시나리오 31개의 평가 근거입니다.')+`<article class="panel"><header><h2>자산별 위험 시나리오</h2></header><div class="scroll"><table class="tidy wide"><thead><tr><th>자산</th><th>위험 시나리오</th><th>위험 ID</th></tr></thead><tbody>${seq(105,116).map(r=>`<tr><td><strong>${esc(g(5,'D'+r))}</strong></td><td>${esc(g(5,'E'+r))}</td><td class="code">${esc(g(5,'I'+r))}</td></tr>`).join('')}</tbody></table></div></article>${sourceTables(5)}`;}
 function guide(){
- const images=[['process','위험관리 절차','대응 기준과 통제 적용 후 잔여 위험에 따라 처리 전략을 재검토합니다.'],['debut','선발 데뷔까지의 5단계','겨울 투구 준비부터 경기 당일 첫 타자를 상대하기까지입니다.'],['relations','위험 데이터 관계도','자산·위험 시나리오·통제·실측 기록의 연결 관계입니다.']];
+ const images=[['process','위험관리 절차','대응 기준과 통제 적용 후 잔여 위험에 따라 처리 전략을 재검토합니다.'],['debut','선발 데뷔까지의 5단계','겨울 투구 준비부터 경기 당일 첫 타자를 상대하기까지입니다.'],['relations','위험 데이터 관계도','통제 후보가 없는 위험도 있습니다. 여러 통제를 함께 시행한 실적은 한 건으로 묶을 수 있습니다.']];
  return pagehead('운영 기준','대응 기준과 취약성 등급, 적용 범위, 위험관리 절차, 도메인별 성숙도와 데이터 모델을 확인하세요.')+
- `<article class="panel"><h2>시뮬레이션 기준값</h2><div class="toolbar">${['6:C11','6:C40','6:C41','6:C42','6:C43','2:D116'].map(k=>`<button class="smallbtn" data-edit="${k}">${esc(inputName(k))} · ${esc(displayValue(k))}</button>`).join('')}</div></article><div class="stack compactgap">${images.map(([id,t,sub])=>`<article class="panel"><header><h2>${t}</h2><a class="textbtn" target="_blank" rel="noopener" href="${assetPath(id+'.png')}">크게 보기 ↗</a></header><figure class="figure"><img loading="lazy" src="${assetPath(id+'.png')}" alt="${t}"><figcaption>${sub}</figcaption></figure></article>`).join('')}</div>${sourceTables(6)}`;
+ `<a class="trace-link" href="#trace/R10">데이터 모델에서 위험별 통제와 KPI 조회 →</a><article class="panel"><h2>시뮬레이션 기준값</h2><div class="toolbar">${['6:C11','6:C40','6:C41','6:C42','6:C43','2:D116'].map(k=>`<button class="smallbtn" data-edit="${k}">${esc(inputName(k))} · ${esc(displayValue(k))}</button>`).join('')}</div></article><div class="stack compactgap">${images.map(([id,t,sub])=>`<article class="panel"><header><h2>${t}</h2><a class="textbtn" target="_blank" rel="noopener" href="${assetPath(id+'.png')}">크게 보기 ↗</a></header><figure class="figure"><img loading="lazy" src="${assetPath(id+'.png')}" alt="${t}"><figcaption>${sub}</figcaption></figure></article>`).join('')}</div>${sourceTables(6)}`;
 }
 function render(syncHash=true){
+ if(syncHash && $('#dialog').open)$('#dialog').close();
  const parts=location.hash.slice(1).split('/'),chosen=routes.indexOf(parts[0]),old=active;
  active=chosen<0?0:chosen;if(old!==active){filter='all';query='';riskPage=1;}
  $('#tabs').innerHTML=titles.map((t,i)=>`<a href="#${routes[i]}" ${i===active?'aria-current="page"':''}>${esc(t)}</a>`).join('');
- $('#main').innerHTML=[overview,risks,controls,analysis,appearances,assets,guide][active]();
+ $('#main').innerHTML=[overview,risks,controls,analysis,appearances,assets,guide,traceRisk][active]();
  document.title=titles[active]+' · 김동훈의 선발 데뷔 위험관리';
  if(syncHash){
    if(parts[1]&&/^\d+$/.test(parts[1])){

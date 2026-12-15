@@ -426,3 +426,71 @@
   .team-result {--inset: 13px}
   .team-result .card:last-child .metric {font-size: 21px}
 }
+.trace-link {color:var(--crimson);font-size:14px;font-weight:750;display:inline-block;line-height:1.45}
+.trace-link:hover {text-decoration:underline}
+.trace-actions {display:grid;gap:11px;text-align:center;flex:none}
+#main>.trace-link {margin:0 0 20px}
+.tr-view {word-break:keep-all;overflow-wrap:anywhere}
+.tr-view .panel {margin:0 0 18px;padding:clamp(19px,2.3vw,31px)}
+.tr-title,.tr-summary,.tr-view .panel>header,.tr-picker,.tr-total,.tr-dimensions {display:flex;align-items:center;justify-content:space-between;gap:16px}
+.tr-title {margin:8px 0 24px}
+.tr-title h1 {font-size:clamp(25px,3vw,35px);font-weight:900;letter-spacing:-.04em;margin:0}
+.tr-view p {margin:6px 0 0;font-size:14px;line-height:1.55;color:var(--muted)}
+.tr-picker {width:min(47%,510px);gap:7px}
+.tr-picker a,.tr-picker select,.agree-input {display:block;border:1px solid #d7d0c9;border-radius:8px;background:white;color:var(--ink);padding:10px;font:inherit;height:46px}
+.tr-picker a {font-size:23px;line-height:23px;padding:10px 15px}
+.tr-picker select {min-width:0;flex:1;font-size:15px;font-weight:750;text-overflow:ellipsis}
+.agree-input {width:100%;margin-top:5px;font-size:15px}
+.tr-summary {border-top:4px solid var(--crimson);align-items:stretch}
+.tr-summary>div {flex:1;min-width:0}
+.tr-summary h2 {margin:6px 0 4px;font-size:clamp(20px,2vw,25px);line-height:1.32}
+.tr-eyebrow,.tr-detail b {font-weight:800;color:var(--crimson)}
+.tr-dimensions {margin-top:17px;justify-content:start;flex-wrap:wrap;font-size:14px}
+.tr-dimensions b {margin-left:4px}
+.tr-score {padding:0 0 0 4%;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:9px}
+.tr-score>span,.tr-score small {font-size:14px;color:var(--muted)}
+.tr-score>div {display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.tr-score strong {font-size:clamp(25px,2.5vw,35px);font-weight:900;letter-spacing:-.04em}
+.tr-score i {font-style:normal;color:#999;font-size:20px;margin:0 7px}
+.tr-score em {color:var(--crimson);font-style:normal}
+.tr-view .panel>header {margin:0 0 15px;flex-wrap:wrap;gap:9px}
+.tr-view .panel>header h2 {margin:0;font-weight:850;font-size:20px}
+.tr-total {justify-content:flex-start;font-size:14px;flex-wrap:wrap;background:#f6f3f0;padding:14px 17px;gap:10px 30px}
+.tr-total b {margin-left:5px;color:var(--ink);font-size:16px}
+.tr-option {display:grid;grid-template-columns:105px 1fr minmax(235px,auto);gap:16px;align-items:start;padding:20px 0;border-bottom:1px solid var(--line)}
+.tr-option h3 {margin:0 0 4px;font-weight:800;font-size:17px}
+.tr-pick {display:grid;gap:7px}
+.tr-pick .code {font-size:14px}
+.tr-option p {font-size:14px;text-wrap:pretty}
+.tr-expense {text-align:right}
+.tr-expense strong {font-size:19px}
+.tr-view .tr-caption {margin-top:14px;font-size:13px}
+.tr-view .tr-empty {padding:20px;background:#f6f3f0}
+.tr-view .report-actions {margin:22px 0;flex-wrap:wrap}
+.tr-view .report-actions a {display:inline-flex;align-items:center}
+@media(max-width:1100px){.tabs{gap:14px}.tabs a{font-size:14px}}
+@media(max-width:920px){
+ .tr-title {align-items:stretch;flex-direction:column}
+ .tr-picker {width:100%}
+ .tr-option {grid-template-columns:95px auto}
+ .tr-expense {grid-column:2;text-align:left}
+ .tr-expense strong {font-size:16px}
+ .tr-score {padding-left:16px}
+}
+@media(max-width:700px){
+ .tabs {gap:0}
+ .tabs a,.tabs a:nth-child(-n+3) {grid-column:span 3;font-size:clamp(12px,3.38vw,14px)}
+ .tabs a[aria-current=page] {font-weight:850}
+ .tr-summary {flex-direction:column}
+ .tr-dimensions {gap:10px}
+ .tr-score {padding:16px 0 0;border:none;border-top:1px solid var(--line)}
+ .tr-option {grid-template-columns:1fr;gap:10px}
+ .tr-pick {display:flex;align-items:center;gap:12px}
+ .tr-expense {grid-column:1}
+ .tr-total {gap:9px 16px}
+ .tr-total span {font-size:13px}
+ .tr-view .report-actions {display:grid}
+ .tr-view .report-actions a {justify-content:center}
+ .trace-actions {width:100%}
+ .tr-picker select {font-size:14px}
+}
