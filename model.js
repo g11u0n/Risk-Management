@@ -15,7 +15,7 @@ const grid = (() => {
   }
   return {col,point,bounds};
 })();
-const isFollowupKey=key=>/^4:[B-IK]1[234]$/.test(key);
+const isFollowupKey=key=>/^4:[B-IKL]1[234]$/.test(key);
 class RiskModel {
   constructor(book, changes={}) {
     this.book=book;
@@ -26,7 +26,7 @@ class RiskModel {
   }
   accepts(key,value) {
     if(isFollowupKey(key)){
-      if(key.startsWith('4:K'))return value===0||value===1;
+      if(/^4:[KL]/.test(key))return value===0||value===1;
       if(!Number.isSafeInteger(value)||value<0)return false;
       return !key.startsWith('4:B')||(value>=1&&value<=2958465);
     }

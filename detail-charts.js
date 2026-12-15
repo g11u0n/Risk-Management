@@ -45,7 +45,7 @@ function archiveChart(sheet,start){
    if(start===86)return measureBars('현재 평가에 적용한 취약성 등급',pairs([96,97],'B','G'),{unit:'점',max:3});
    if(start===111)return measureBars('경기별 투구 수',seq(53,59).map(r=>[gameDate(g(3,'B'+r)),g(3,'G'+r)]),{unit:'구'});
    if(start===148)return measureBars('주간 측정 구속',seq(189,203).map(r=>[g(3,'C'+r),g(3,'E'+r)]),{unit:' km/h'});
-   if(start===168)return detailFigure('주차별 구속 · 측정 기록과 상승 지연 가정',speedChart());
+   if(start===168)return detailFigure('주차별 구속 · 측정 기록과 비교용 가정',speedChart(true));
  }
  if(sheet===4){
    if(start===1)return measureBars('후속 3경기 합산 결과율', [['볼넷률',g(4,'C17')],['사사구율',g(4,'E17')]].map(([k,v])=>[k,Number.isFinite(v)?100*v:null]),{max:100,unit:'%',digits:1})+(followupCount()<3?'<p class="sub">세 경기를 모두 입력하면 결과율을 표시합니다.</p>':'');

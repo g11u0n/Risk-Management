@@ -51,6 +51,8 @@ function traceMeasurement(row){
  const play=row.id==='R10',index=play?97:96;
  if(!play&&row.id!=='R05')return '';
  const qty=followupCount(),val=col=>g(3,col+index),rate=val('D');
+ const practice=seq(12,14).filter(r=>g(4,'J'+r)==='완료').map(r=>g(4,'L'+r)).filter(Number.isFinite);
+ const done=practice.reduce((sum,n)=>sum+n,0);
  const agreements=seq(12,14).filter(r=>g(4,'J'+r)==='완료').map(r=>g(4,'K'+r)).filter(Number.isFinite);
  const yes=agreements.reduce((sum,n)=>sum+n,0);
  const label=play?'풀카운트 볼 비율':'초구 스트라이크율';
@@ -61,7 +63,7 @@ function traceMeasurement(row){
   <header><h2>후속 3경기 재평가</h2><a class="trace-link" href="#appearances">등판 기록 입력 →</a></header>
   <div class="tr-total"><span>기준 7경기 ${label} <b>${rateText(val('C'))}</b></span><span>후속 ${qty}경기 <b>${rateText(rate)}</b>　${status}</span>
   <span>현재 취약성 <b>${val('G')}점</b></span>
-  ${play?`<span>사전 합의율 <b>${agreements.length===3?rateText(yes/3)+' ('+yes+'/3경기)':'기록 '+agreements.length+'/3경기'}</b></span>`:''}</div>
-  <p class="tr-caption">${play?'사전 합의율은 이행을 확인하는 지표입니다. 취약성은 풀카운트 볼 비율로 다시 매깁니다.':'초구 스트라이크율을 7경기 회귀식에 대입해 취약성을 다시 매깁니다.'} 재평가 후 선택안의 효과는 새 점수에서 추가로 줄어들 것으로 예상한 값입니다.</p></article>`;
+  ${play?`<span>모의훈련 이행률 <b>${practice.length===3?rateText(done/3)+' ('+done+'/3경기)':'기록 '+practice.length+'/3경기'}</b></span><span>사전 합의율 <b>${agreements.length===3?rateText(yes/3)+' ('+yes+'/3경기)':'기록 '+agreements.length+'/3경기'}</b></span>`:''}</div>
+  <p class="tr-caption">${play?'기본안은 모의훈련, 대안은 포수와의 사전 합의입니다. 두 조치의 실시 여부를 각각 기록합니다. 취약성은 풀카운트 볼 비율로 다시 매깁니다.':'초구 스트라이크율을 7경기 회귀식에 대입해 취약성을 다시 매깁니다.'} 재평가 후 선택안의 효과는 새 점수에서 추가로 줄어들 것으로 예상한 값입니다.</p></article>`;
 }
 document.addEventListener('change',e=>{if(e.target.id==='riskPicker')location.hash='trace/'+e.target.value;});

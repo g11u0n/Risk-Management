@@ -28,6 +28,8 @@ function displayValue(key){
  const value=viewModel().get(key),format=BOOK.formats[key]||'General';
  if(value===null||value===undefined||value==='')return '';
  if(typeof value!=='number')return String(value);
+ if(/^4:K1[234]$/.test(key))return value?'합의':'미합의';
+ if(/^4:L1[234]$/.test(key))return value?'실시':'미실시';
  if(BOOK.fixedDates.includes(key)||format==='m/d'||/^4:B1[234]$/.test(key)) {
    const d=new Date(Date.UTC(1899,11,30)+Math.round(value)*86400000);
    return d.toISOString().slice(0,10);

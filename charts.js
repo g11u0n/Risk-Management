@@ -30,19 +30,19 @@ function chartLegend(labels){return '<div class="legend">'+labels.map((label,i)=
 function distribution(){
   const rs=seq(142,146);return barPlot(rs.map(r=>g(1,'B'+r)),['통제 전','선택안 후'].map((label,i)=>({label,values:rs.map(r=>g(1,(i?'F':'E')+r))})),{unit:'건',showCounts:true});
 }
-function speedChart() {
-  const rows=seq(189,203),names=['훈련 기록','상승 지연 가정'],ys=['E','F'].map(c=>rows.map(r=>g(3,c+r))),all=ys.flat().filter(Number.isFinite);
+function speedChart(showScenario=false) {
+  const rows=seq(189,203),names=showScenario?['훈련 기록','비교용 상승 지연 가정']:['훈련 기록'],ys=(showScenario?['E','F']:['E']).map(c=>rows.map(r=>g(3,c+r))),all=ys.flat().filter(Number.isFinite);
   const lo=Math.floor(Math.min(...all)/2)*2-2,hi=Math.ceil(Math.max(...all)/2)*2+2;
   const x=i=>40+i*480/14,y=v=>155-(v-lo)/(hi-lo)*132;let marks='';
   for(let v=lo;v<=hi;v+=2) marks+=`<path d="M40 ${y(v)}h480" stroke="var(--line)"/><text x="32" y="${y(v)+4}" text-anchor="end">${v}</text>`;
-  marks+=`<rect x="${x(6)-8}" width="${x(7)-x(6)+16}" y="16" height="140" fill="#d1b788" opacity=".24"/>`;
+  marks+=`<path d="M${x(6.5)} 20V155" stroke="var(--ink,#262322)" stroke-width="1.4" stroke-dasharray="5 3"/><text x="${x(6.5)}" y="14" text-anchor="middle" font-weight="700">8주차 팀플 시작</text>`;
   ys.forEach((series,j)=>{
     const pts=series.map((v,i)=>x(i)+','+y(v)).join(' ');
     marks+=`<polyline points="${pts}" fill="none" stroke="${chartColors[j]}" stroke-width="3" ${j?'stroke-dasharray="6 4"':''}/>`;
     marks+=series.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="${chartColors[j]}"><title>${i+1}주 · ${names[j]} ${v} km/h</title></circle>`).join('');
   });
   [0,3,6,7,10,14].forEach(i=>{marks+=`<text x="${x(i)}" y="177" text-anchor="middle">${i+1}주</text>`;});
-  return chartLegend(names)+svgChart(marks,540,188,'주간 훈련 기록과 상승 지연 가정. 주차별 수치는 이 페이지의 구속 기록 표에 있습니다.');
+  return chartLegend(names)+svgChart(marks,540,188,'1~7주차 개인 훈련, 8주차부터 팀 프로젝트. 8주차의 측정 구속은 101km/h입니다.');
 }
 function scatterChart(){
   const points=seq(53,59).map(r=>[g(3,'E'+r),g(3,'D'+r)]),x=v=>47+v/100*456,y=v=>152-v/100*132;
