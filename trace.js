@@ -12,7 +12,8 @@ function traceRisk(){
  const assetMax=Math.max(...points.filter(Number.isFinite));
  const highest=points.map((n,j)=>n===assetMax?['신체','심리','환경'][j]:'').filter(Boolean).join('·');
  const cost=total('F'),reduction=row.before-row.after;
- const assessment=row.after>=threshold?'추가 대응 필요':'기준 미만';
+ const beforeDecision=row.before>=threshold?'대응 필요':'수용';
+ const assessment=row.after>=threshold?(on.length?'추가 대응 필요':'대응 필요'):'수용 · 매월 재평가';
  const riskId=row.id;
  const pick=n=>'#trace/'+rows[(i+n+rows.length)%rows.length].id;
  return `<section class="tr-view">
@@ -22,8 +23,12 @@ function traceRisk(){
     <div><div class="tr-eyebrow">${riskId}　${esc(row.asset)}</div><h2>${esc(row.threat)}</h2><p>취약성　${esc(g(5,'I'+origin))}</p>
      <div class="tr-dimensions">${points.map((n,j)=>`<span>${['신체 P','심리 M','환경 E'][j]} <b>${Number.isFinite(n)?n+'점':'해당 없음'}</b></span>`).join('')}</div>
     </div>
-    <div class="tr-score"><span>통제 전　→　선택안 적용 후</span><div><strong>${row.before}점 <i>→</i> <em>${row.after}점</em></strong> ${badge(assessment,row.after>=threshold)}</div>
-     <small>${highest} ${assetMax} + 빈도 ${g(1,'D'+row.r)} + 취약성 ${g(1,'E'+row.r)} = ${row.before}점　/　대응 기준 ${threshold}점</small></div>
+    <div class="tr-score">
+     <span>DoA 판정　·　${threshold}점 이상 대응</span>
+     <div><strong>${row.before}점</strong>${badge('통제 전 · '+beforeDecision,row.before>=threshold)}</div>
+     <div><strong><em>${row.after}점</em></strong>${badge('선택안 후 · '+assessment,row.after>=threshold)}</div>
+     <small>${highest} ${assetMax} + 빈도 ${g(1,'D'+row.r)} + 취약성 ${g(1,'E'+row.r)} = ${row.before}점</small>
+    </div>
    </section>
    <article class="panel tr-candidates">
     <header><h2>통제 후보와 성과 지표</h2><a href="#controls" class="trace-link">전체 통제 계획 보기 →</a></header>

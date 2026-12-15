@@ -1,5 +1,5 @@
 'use strict';
-const assetPath=name=>window.siteFiles?.[name]||'./assets/'+name+'?v=crimson';
+const assetPath=name=>window.siteFiles?.[name]||'./assets/'+name+'?v='+(name==='relations.png'?'d1185aced108':'crimson');
 const routes=['overview','risks','controls','analysis','appearances','assets','guide','trace'];
 const titles=BOOK.sheets.map(s=>s.name).concat('위험별 조회');
 const $=s=>document.querySelector(s);
@@ -194,9 +194,9 @@ function appearances(){
 }
 function assets(){return pagehead('자산과 위협','선발 데뷔에 필요한 자산 12개와 이를 위협하는 시나리오 31개의 평가 근거입니다.')+`<article class="panel"><header><h2>자산별 위험 시나리오</h2></header><div class="scroll"><table class="tidy wide"><thead><tr><th>자산</th><th>위험 시나리오</th><th>위험 ID</th></tr></thead><tbody>${seq(105,116).map(r=>`<tr><td><strong>${esc(g(5,'D'+r))}</strong></td><td>${esc(g(5,'E'+r))}</td><td class="code">${esc(g(5,'I'+r))}</td></tr>`).join('')}</tbody></table></div></article>${sourceTables(5)}`;}
 function guide(){
- const images=[['process','위험관리 절차','대응 기준과 통제 적용 후 잔여 위험에 따라 처리 전략을 재검토합니다.'],['debut','선발 데뷔까지의 5단계','겨울 투구 준비부터 경기 당일 첫 타자를 상대하기까지입니다.'],['relations','위험 데이터 관계도','통제 후보가 없는 위험도 있습니다. 여러 통제를 함께 시행한 실적은 한 건으로 묶을 수 있습니다.']];
+ const images=[['process','위험관리 절차','대응 기준과 통제 적용 후 잔여 위험에 따라 처리 전략을 재검토합니다.'],['debut','선발 데뷔까지의 5단계','겨울 투구 준비부터 경기 당일 첫 타자를 상대하기까지입니다.'],['relations','위험 데이터 관계도 · 팀 기본안','R10은 12점으로 대응 대상입니다. 모의훈련을 선택하면 예상 잔여 위험은 11점으로 수용 범위에 들어옵니다. 후속 3경기의 기록으로 다시 평가합니다.']];
  return pagehead('운영 기준','대응 기준과 취약성 등급, 적용 범위, 위험관리 절차, 도메인별 성숙도와 데이터 모델을 확인하세요.')+
- `<a class="trace-link" href="#trace/R10">데이터 모델에서 위험별 통제와 KPI 조회 →</a><article class="panel"><h2>시뮬레이션 기준값</h2><div class="toolbar">${['6:C11','6:C40','6:C41','6:C42','6:C43','2:D116'].map(k=>`<button class="smallbtn" data-edit="${k}">${esc(inputName(k))} · ${esc(displayValue(k))}</button>`).join('')}</div></article><div class="stack compactgap">${images.map(([id,t,sub])=>`<article class="panel"><header><h2>${t}</h2><a class="textbtn" target="_blank" rel="noopener" href="${assetPath(id+'.png')}">크게 보기 ↗</a></header><figure class="figure"><img loading="lazy" src="${assetPath(id+'.png')}" alt="${t}"><figcaption>${sub}</figcaption></figure></article>`).join('')}</div>${sourceTables(6)}`;
+ `<a class="trace-link" href="#trace/R10">위험별 DoA 판정과 통제·KPI 조회 →</a><article class="panel"><h2>시뮬레이션 기준값</h2><div class="toolbar">${['6:C11','6:C40','6:C41','6:C42','6:C43','2:D116'].map(k=>`<button class="smallbtn" data-edit="${k}">${esc(inputName(k))} · ${esc(displayValue(k))}</button>`).join('')}</div></article><div class="stack compactgap">${images.map(([id,t,sub])=>`<article class="panel"><header><h2>${t}</h2><a class="textbtn" target="_blank" rel="noopener" href="${assetPath(id+'.png')}">크게 보기 ↗</a></header><figure class="figure"><img loading="lazy" src="${assetPath(id+'.png')}" alt="${id==='relations'?'R10 위험 평가와 DoA 판정. 11점 이하는 수용 후 매월 재평가하고, 12점 이상은 통제 선택 후 잔여 위험을 다시 판정합니다.':t}"><figcaption>${sub}</figcaption></figure></article>`).join('')}</div>${sourceTables(6)}`;
 }
 function render(syncHash=true){
  if(syncHash && $('#dialog').open)$('#dialog').close();
