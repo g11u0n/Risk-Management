@@ -48,11 +48,42 @@ function doaSlider(){
 }
 function card(label,value,unit,note,feature=false){return `<article class="card ${feature?'featured':''}"><div class="label">${label}</div><div class="metric">${fmt(value)}<small>${unit}</small></div><p>${note}</p></article>`;}
 function overview(){
- return `<div class="hero"><div><div class="season">KU리그 · 2027년 1학기</div><h1>김동훈의 선발 데뷔 위험관리</h1><p>선발 등판을 준비하며 31개 위험 시나리오를 평가했습니다.</p></div></div>
- <div class="sectionhead"><h2>우리 팀의 분석 결과</h2><span class="sub">기준 7경기 · 대응 기준 ${g(6,'C11')}점</span></div>
- <div class="metrics">${card('통제 전 대응 대상',g(0,'E6'),'건','31개 시나리오 중 기준 이상')}${card('팀 선택안 후 대응 대상',g(0,'H6'),'건','어깨 통증과 팔꿈치 피로',true)}${card('보완안 후 대응 대상',g(0,'K6'),'건','투수 인계와 피로 기록 추가')}${card('팀 선택안 예상 비용',g(0,'K15'),'원','통제 '+g(0,'K13')+'개 · '+fmt(g(0,'K14'))+'분')}</div>
- <div class="team-invite"><p>팀의 선택으로 어깨와 팔꿈치 위험은 각각 <strong>14점 → 12점</strong>이 됐습니다. 통제 조합을 바꾸면 비용과 남은 위험은 어떻게 달라질까요?</p><a class="primary" href="#controls">직접 시뮬레이션 해보기</a></div>
- <div class="split"><article class="panel"><header><div><h2>팀 선택안의 점수 분포</h2><p class="sub">최고점 구간별 시나리오 수</p></div></header>${distribution()}</article>${riskScoreChart(riskRows(),g(6,'C11'))}</div>${sourceTables(0)}`;
+ const threshold=g(6,'C11');
+ const costDiff=g(0,'M15')-g(0,'K15');
+ const timeDiff=g(0,'M14')-g(0,'K14');
+ return `<div class="hero">
+   <div>
+     <div class="season">KU리그 · 2027년 1학기</div>
+     <h1>김동훈의 선발 데뷔 <span>위험관리</span></h1>
+     <p>지난 7경기 기록을 바탕으로 선발 등판을 위협하는 31개 시나리오를 평가했습니다.</p>
+   </div>
+ </div>
+ <section class="team-result" aria-labelledby="result-title">
+   <header>
+     <h2 id="result-title">우리 팀의 분석 결과</h2>
+     <span class="sub">위험점수 <strong>${threshold}점 이상</strong>이면 대응 대상</span>
+   </header>
+   <div class="metrics" aria-label="대응 대상 건수와 팀 선택안 비용">
+     ${card('통제 전',g(0,'E6'),'건','전체 31개 시나리오 중')}
+     ${card('팀 선택안',g(0,'H6'),'건','어깨 통증 · 팔꿈치 피로',true)}
+     ${card('보완안',g(0,'K6'),'건','통제 '+g(0,'M13')+'개 적용')}
+     ${card('팀 선택안 예상 비용',g(0,'K15'),'원','통제 '+g(0,'K13')+'개 · '+fmt(g(0,'K14'))+'분')}
+   </div>
+   <div class="team-invite">
+     <div>
+       <p>팀 선택안에서 어깨 통증과 팔꿈치 피로는 각각 <strong>${g(0,'K18')}점</strong>입니다.</p>
+       <p>후속 투수 인계와 이닝별 피로 기록을 추가하면 두 점수 모두 <b>${g(0,'M18')}점</b>으로 내려갑니다. ${fmt(costDiff)}원과 ${fmt(timeDiff)}분이 더 듭니다.</p>
+     </div>
+     <a class="primary" href="#controls">직접 시뮬레이션 해보기 <span aria-hidden="true">→</span></a>
+   </div>
+ </section>
+ <div class="split team-charts">
+   <section class="panel score-distribution">
+     <header><div><h2>통제 전후 위험점수 분포</h2><p class="sub">점수 구간별 시나리오 수(건)</p></div></header>
+     ${distribution()}
+   </section>
+   ${riskScoreChart(riskRows(),threshold)}
+ </div>${sourceTables(0)}`;
 }
 function riskRows(){return seq(57,87).map(r=>({r,id:g(1,'B'+r),threat:g(1,'C'+r),asset:g(1,'D'+(r-44)),before:g(1,'M'+r),after:g(1,'N'+r),extra:g(1,'Q'+r),count:g(1,'P'+r)})).sort((a,b)=>b.after-a.after||b.before-a.before||a.id.localeCompare(b.id));}
 function badge(t,warning){return `<span class="badge ${warning?'warn':''}">${esc(t)}</span>`;}
@@ -134,9 +165,18 @@ function controls(){
  return pagehead('내 통제 시뮬레이션','20개 후보 중 적용할 통제를 선택하세요. 변경 사항은 이 브라우저에 저장됩니다.')+
  `<div class="metrics">${card('내 선택안 후 대응 대상',g(0,'K17'),'건','팀 선택안 '+teamModel.get('0:K17')+'건',true)}${card('예상 총비용',g(0,'K15'),'원','팀 선택안 '+fmt(teamModel.get('0:K15'))+'원')}${card('투입 시간',g(0,'K14'),'분','팀 선택안 '+teamModel.get('0:K14')+'분')}${card('채택한 통제',g(0,'K13'),'개','전체 후보 20개')}</div><div class="report-actions"><button class="primary" data-action="export">결과표 다운로드 (.xlsx)</button><a href="#risks" class="textbtn">31개 위험점수 보기 →</a><button class="textbtn" data-action="reset">가정 초기화</button></div>`+
  `<div class="split"><article class="panel"><header><h2>통제 조합과 대응 기준</h2><span class="meta">${hint}</span></header>${presetButtons()}${doaSlider()}<a href="#appearances" class="textbtn">후속 등판 입력·재평가 →</a></article><article class="panel"><header><h2>영역별 통제 후보와 채택</h2></header>${domainChart()}</article></div>
- <div class="sectionhead"><h2>통제 후보</h2><a href="#risks" class="textbtn">잔여 위험 확인 →</a></div><div class="panel scroll"><table class="tidy wide"><thead><tr><th>채택</th><th>통제 코드</th><th>조치와 측정 지표</th><th class="num">시간</th><th class="num">예상 비용</th><th>가정</th></tr></thead><tbody>${controlRows.map(r=>{
+ <div class="sectionhead control-totals">
+   <h2>통제 후보</h2>
+   <div aria-live="polite" aria-atomic="true">
+     <span>채택 <strong>${g(0,'K13')}개</strong></span>
+     <span>${fmt(g(0,'K14'))}분</span>
+     <span>${fmt(g(0,'K15'))}원</span>
+     <a href="#risks">대응 대상 ${g(0,'K17')}건 <span aria-hidden="true">→</span></a>
+   </div>
+ </div>
+ <div class="panel scroll control-list"><table aria-label="통제 후보별 채택 여부와 예상 비용" class="tidy wide"><thead><tr><th>채택</th><th>통제 코드</th><th>조치와 측정 지표</th><th class="num">시간</th><th class="num">예상 비용</th><th>가정</th></tr></thead><tbody>${controlRows.map(r=>{
   const on=Boolean(g(2,'E'+r)),id=g(2,'B'+r);
-  return `<tr><td><button role="switch" aria-label="${esc(id)} 채택" aria-checked="${on}" class="toggle" data-toggle="${r}"><i></i></button></td><td class="code">${id}</td><td><strong>${esc(g(2,'D'+r))}</strong><span class="minor">${esc(g(2,'G'+r))}</span></td><td class="num">${fmt(g(2,'K'+r))}분</td><td class="num">${fmt(g(2,'F'+r))}원</td><td><button class="smallbtn" data-control="${r}">조정</button></td></tr>`;
+  return `<tr><td><button role="switch" aria-label="${esc(id)} 채택" aria-checked="${on}" class="toggle" data-toggle="${r}"><i></i></button></td><td class="code">${id}</td><td><strong>${esc(g(2,'D'+r))}</strong><span class="minor">${esc(g(2,'G'+r))}</span></td><td class="num">${fmt(g(2,'K'+r))}분</td><td class="num">${fmt(g(2,'F'+r))}원</td><td><button class="smallbtn" data-control="${r}" aria-label="${esc(id)} 가정 조정">조정</button></td></tr>`;
  }).join('')}</tbody></table></div>${sourceTables(2)}`;
 }
 function analysis(){

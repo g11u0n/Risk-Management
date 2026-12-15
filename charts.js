@@ -1,6 +1,6 @@
 'use strict';
 const chartColors=['var(--chart-before)','var(--chart-selected)','var(--chart-third)'];
-function barPlot(labels,series,{unit='',max=null,perc=false}={}) {
+function barPlot(labels,series,{unit='',max=null,perc=false,showCounts=false}={}) {
   const width=540,height=188,left=42,right=14,top=22,bottom=33;
   const plotW=width-left-right,plotH=height-top-bottom;
   const highest=Math.max(1,...series.flatMap(s=>s.values));
@@ -18,6 +18,9 @@ function barPlot(labels,series,{unit='',max=null,perc=false}={}) {
     series.forEach((ser,j)=>{
       const value=ser.values[i],xx=mid-series.length*barWidth/2+j*barWidth;
       marks+=`<rect x="${xx+1}" y="${y(value)}" width="${barWidth-2}" height="${Math.max(0,height-bottom-y(value))}" rx="2.5" fill="${chartColors[j]}"><title>${esc(label)} · ${esc(ser.label)} ${perc?(value*100).toFixed(1)+'%':value+unit}</title></rect>`;
+      if(showCounts){
+        marks+=`<text class="count-label" x="${xx+barWidth/2}" y="${y(value)-7}" text-anchor="middle">${value}</text>`;
+      }
     });
   });
   return chartLegend(series.map(s=>s.label))+svgChart(marks,width,height,labels.map((l,i)=>l+' '+series.map(s=>s.label+' '+(perc?(s.values[i]*100).toFixed(1)+'%':s.values[i]+unit)).join(', ')).join('. '));
@@ -25,7 +28,7 @@ function barPlot(labels,series,{unit='',max=null,perc=false}={}) {
 function svgChart(contents,w,h,alt){return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(alt)}">${contents}</svg>`;}
 function chartLegend(labels){return '<div class="legend">'+labels.map((label,i)=>`<span><i class="swatch" style="--sw:${chartColors[i]}"></i>${esc(label)}</span>`).join('')+'</div>';}
 function distribution(){
-  const rs=seq(142,146);return barPlot(rs.map(r=>g(1,'B'+r)),['통제 전','선택안 후'].map((label,i)=>({label,values:rs.map(r=>g(1,(i?'F':'E')+r))})),{unit:'건'});
+  const rs=seq(142,146);return barPlot(rs.map(r=>g(1,'B'+r)),['통제 전','선택안 후'].map((label,i)=>({label,values:rs.map(r=>g(1,(i?'F':'E')+r))})),{unit:'건',showCounts:true});
 }
 function speedChart() {
   const rows=seq(189,203),names=['훈련 기록','상승 지연 가정'],ys=['E','F'].map(c=>rows.map(r=>g(3,c+r))),all=ys.flat().filter(Number.isFinite);

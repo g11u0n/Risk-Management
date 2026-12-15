@@ -30,9 +30,9 @@ function simulationSheets(){
    const v=read(4,cell);assumptions.push([label,Number.isFinite(v)?v*100:'3경기 완료 후 집계','%']);
  }
  return [
-   ['결과 요약',summary,[28,19,21]],['위험 평가',risks,[12,53,29,19,18,19,19,17,16]],
-   ['통제 선택',controls,[14,53,12,12,18,17,17,17,13,14]],['후속 등판',games,[14,18,22,19,20,22,14,20,18,14]],
-   ['등판 재평가',grades,[33,23,24,14,14,23,23,53]],['계산 가정',assumptions,[40,25,15]]
+   ['결과 요약',summary,[34,24,25]],['위험 평가',risks,[13,48,29,19,18,19,19,17,18]],
+   ['통제 선택',controls,[14,48,13,13,18,17,17,17,14,14]],['후속 등판',games,[14,18,22,19,20,22,14,20,18,14]],
+   ['등판 재평가',grades,[33,23,24,14,14,23,23,53]],['계산 가정',assumptions,[42,27,16]]
  ];
 }
 // A stored ZIP is sufficient for these small, standalone OOXML tables.
@@ -58,6 +58,61 @@ function zipWorkbook(files){
  const end=header(22,[[0,0x06054b50,4],[8,files.length],[10,files.length],[12,directorySize,4],[16,offset,4]]);
  return new Blob([...parts,...directory,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
+// The style names are shared by the six exported tables.
+const reportStyles={
+  normal:    {align:'center'},
+  heading:   {align:'center',font:1,fill:2},
+  label:     {align:'left'},
+  amount:    {align:'right',format:3},
+  decimal:   {align:'center',format:164},
+  highlight: {align:'center',font:2,fill:3,format:3},
+  keyLabel:  {align:'left',font:3,fill:3},
+  keyValue:  {align:'center',font:3,fill:3,format:3},
+  emphasis:  {align:'center',font:2},
+  total:     {align:'center',format:3},
+  selected:  {align:'center',font:4,fill:2},
+};
+function reportStyleSheet(ns){
+ const fonts=[
+   ['Pretendard','302E2C',11], ['Pretendard ExtraBold','FFFFFF',11],
+   ['Pretendard ExtraBold','C4112E',12], ['Pretendard ExtraBold','191818',11],
+   ['Pretendard Black','F1E6C8',12]
+ ];
+ const formats=Object.values(reportStyles).map(({font=0,fill=0,format=0,align})=>{
+   const inset=align==='left'||align==='right'?' indent="1"':'';
+   return `<xf numFmtId="${format}" fontId="${font}" fillId="${fill}" borderId="1" xfId="0"
+     applyAlignment="1" applyNumberFormat="1" applyFill="1" applyFont="1" applyBorder="1">
+     <alignment horizontal="${align}" vertical="center" wrapText="1"${inset}/></xf>`;
+ });
+ return `<styleSheet xmlns="${ns}">
+   <numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.0#"/></numFmts>
+   <fonts count="${fonts.length}">${fonts.map(([name,color,size])=>
+     `<font><sz val="${size}"/><color rgb="FF${color}"/><name val="${name}"/></font>`).join('')}</fonts>
+   <fills count="4">
+     <fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>
+     <fill><patternFill patternType="solid"><fgColor rgb="FF191818"/><bgColor indexed="64"/></patternFill></fill>
+     <fill><patternFill patternType="solid"><fgColor rgb="FFF6F3ED"/><bgColor indexed="64"/></patternFill></fill>
+   </fills>
+   <borders count="2"><border/><border><bottom style="thin"><color rgb="FFE7E2DC"/></bottom></border></borders>
+   <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+   <cellXfs count="${formats.length}">${formats.join('')}</cellXfs>
+   <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+ </styleSheet>`;
+}
+function reportCellStyle(sheet,row,col,value){
+ if(row===0)return sheet==='결과 요약'&&col===2?'selected':'heading';
+ if(sheet==='결과 요약'){
+   if(row===4||row===6)return ['keyLabel','keyValue','highlight'][col];
+   return col===0?'label':'total';
+ }
+ if(sheet==='위험 평가'&&value==='대응 필요')return 'emphasis';
+ if(sheet==='통제 선택'&&col===3&&value==='채택')return 'emphasis';
+ if(sheet==='통제 선택'&&col>=5&&col<=7)return 'amount';
+ if(Number.isFinite(value))return Number.isInteger(value)?'total':'decimal';
+ if((sheet==='위험 평가'||sheet==='통제 선택')&&col===1)return 'label';
+ if((sheet==='등판 재평가'||sheet==='계산 가정')&&col===0)return 'label';
+ return 'normal';
+}
 function resultWorkbook(){
  const ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
  const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -69,17 +124,35 @@ function resultWorkbook(){
    ['_rels/.rels',rels([[1,'officeDocument','xl/workbook.xml']])],
    ['xl/workbook.xml',`<workbook xmlns="${ns}" xmlns:r="${rel}"><sheets>${sheets.map(([name],i)=>`<sheet name="${esc(name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
    ['xl/_rels/workbook.xml.rels',rels([...sheets.map((_,i)=>[i+1,'worksheet','worksheets/sheet'+(i+1)+'.xml']),[sheets.length+1,'styles','styles.xml']])],
-   ['xl/styles.xml',`<styleSheet xmlns="${ns}"><fonts count="2"><font><sz val="11"/><name val="Pretendard"/></font><font><b/><color rgb="FFF1E6C8"/><sz val="11"/><name val="Pretendard"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF191818"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFill="1" applyFont="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`]
+   ['xl/styles.xml',reportStyleSheet(ns)]
  ];
- sheets.forEach(([,rows,widths],index)=>{
+ const styleNames=Object.keys(reportStyles);
+ sheets.forEach(([name,rows,widths],index)=>{
    const cols=widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('');
-   const content=rows.map((row,i)=>`<row r="${i+1}" ht="${i?20:26}" customHeight="1">${row.map((value,j)=>{
-     const ref=grid.col(j+1)+(i+1);
-     if(value==null||value==='')return '';
-     if(Number.isFinite(value))return `<c r="${ref}" s="${Number.isInteger(value)?2:0}"><v>${value}</v></c>`;
-     return `<c r="${ref}" s="${i?0:1}" t="inlineStr"><is><t xml:space="preserve">${esc(value)}</t></is></c>`;
-   }).join('')}</row>`).join('');
-   files.push(['xl/worksheets/sheet'+(index+1)+'.xml',`<worksheet xmlns="${ns}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${content}</sheetData><autoFilter ref="A1:${grid.col(widths.length)}${rows.length}"/></worksheet>`]);
+   const summary=name==='결과 요약';
+   const height=summary?33:name==='위험 평가'?39:31;
+   const content=rows.map((row,i)=>{
+     const cells=row.map((value,j)=>{
+       const ref=grid.col(j+1)+(i+1);
+       const style=styleNames.indexOf(reportCellStyle(name,i,j,value));
+       const attrs=`r="${ref}" s="${style}"`;
+       if(value==null||value==='')return `<c ${attrs}/>`;
+       if(Number.isFinite(value))return `<c ${attrs}><v>${value}</v></c>`;
+       return `<c ${attrs} t="inlineStr"><is><t xml:space="preserve">${esc(value)}</t></is></c>`;
+     }).join('');
+     return `<row r="${i+1}" ht="${i?height:40}" customHeight="1">${cells}</row>`;
+   }).join('');
+   const tab=summary?'C4112E':'383230';
+   const zoom=widths.length>3?85:100;
+   const xml=`<worksheet xmlns="${ns}">
+     <sheetPr><tabColor rgb="FF${tab}"/></sheetPr>
+     <sheetViews><sheetView workbookViewId="0" showGridLines="0" zoomScale="${zoom}">
+       <pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>
+     </sheetView></sheetViews>
+     <cols>${cols}</cols><sheetData>${content}</sheetData>
+     <autoFilter ref="A1:${grid.col(widths.length)}${rows.length}"/>
+   </worksheet>`;
+   files.push(['xl/worksheets/sheet'+(index+1)+'.xml',xml]);
  });
  return zipWorkbook(files);
 }
